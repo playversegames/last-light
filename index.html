@@ -25,11 +25,11 @@ input{font:inherit;width:100%;max-width:340px;padding:13px;border-radius:14px;bo
 <canvas id="c"></canvas><div id="ui"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,linkWithPopup,signInWithCredential} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,collection,query,orderBy,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyDHcp44KXR6Gax_Vf3fwdinWBgJB4l_92Y",authDomain:"clue-rush-a7bbe.firebaseapp.com",projectId:"clue-rush-a7bbe",storageBucket:"clue-rush-a7bbe.firebasestorage.app",messagingSenderId:"439710542707",appId:"1:439710542707:web:b55e0a8f2c309b86e8b306"});
 const auth=getAuth(app),fs=getFirestore(app);let uid=null;
-let GN="Player";const ready=new Promise(res=>{const off=onAuthStateChanged(auth,u=>{off();if(!u||u.isAnonymous){location.replace("/?next="+encodeURIComponent(location.pathname+location.search));return}uid=u.uid;GN=String(u.displayName||(u.email||"Player").split("@")[0]).split(" ")[0].slice(0,16);res()})});let menuMsg="";
+let GN="Player";const ready=new Promise(res=>{const off=onAuthStateChanged(auth,u=>{off();if(!u||u.isAnonymous){location.replace("/?next="+encodeURIComponent(location.pathname+location.search));return}uid=u.uid;GN=String(u.displayName||(u.email||"Player").split("@")[0]).trim().slice(0,24);res()})});let menuMsg="";
 const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d"),ui=$("ui");
 let W,H;const rs=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};rs();addEventListener("resize",rs);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -83,12 +83,8 @@ const rankOf=x=>{let l=1,n=100;while(x>=n){x-=n;l++;n=Math.floor(n*1.25)}return{
 const gUser=()=>!!auth.currentUser&&!auth.currentUser.isAnonymous;
 async function pull(){try{await ready;if(!gUser())return;const sn=await getDoc(doc(fs,"saves",uid));if(sn.exists()&&sn.data().save&&(sn.data().save.xp||0)>=(save.xp||0)){save=Object.assign({hero:0,own:[1,0,0],xp:0},sn.data().save);ls.set("ll-save",JSON.stringify(save))}else push()}catch(e){}}
 let pushT=0;function push(){if(!uid||!gUser())return;clearTimeout(pushT);pushT=setTimeout(()=>setDoc(doc(fs,"saves",uid),{save,at:serverTimestamp()}).catch(()=>{}),800)}
-async function gsign(){menuMsg="";try{await ready;const pr=new GoogleAuthProvider();
-  try{const r=await linkWithPopup(auth.currentUser,pr);uid=r.user.uid}
-  catch(e){if(e.code==="auth/credential-already-in-use"||e.code==="auth/email-already-in-use"){const r=await signInWithCredential(auth,GoogleAuthProvider.credentialFromError(e));uid=r.user.uid}else throw e}
-  await pull();push()}catch(e){menuMsg="Sign-in failed: "+(e.code||e.message)}menu()}
 const rankLine=()=>{const r=rankOf(save.xp);return `<p>⭐ Rank <b>${r.l}</b> · ${r.x}/${r.n} XP · +${r.l-1}% damage</p>`};
-const acctLine=()=>gUser()?`<p class="mut">✅ Saved online · ${esc(auth.currentUser.email||"Google account")}</p>`:`<button class="g" data-a="google">🔐 Sign in with Google (save online)</button>`+(menuMsg?`<p class="er">${esc(menuMsg)}</p>`:"");
+const acctLine=()=>gUser()?`<p class="mut">✅ Saved online · ${esc(GN)}</p>`:"";
 function resume(){try{const o=JSON.parse(ls.get("ll-run"));G=Object.assign({pr:[],fx:[],pt:[],dn:[],cd:{b:0,l:0,n:0},ang:0,inv:0,pause:false,sp:0,sh:0,warn:0,blades:[],rk:rankOf(save.xp).l-1},o);ui.innerHTML="";state="play";last=performance.now();requestAnimationFrame(loop)}catch(e){ls.set("ll-run","");menu()}}
 function snap(){if(state!=="play"||!G||G.pause)return;const{pr,fx,pt,dn,blades,...o}=G;ls.set("ll-run",JSON.stringify(o))}
 setInterval(snap,5000);document.addEventListener("visibilitychange",()=>{if(document.hidden)snap()});
@@ -170,7 +166,7 @@ ui.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)r
   if(b.dataset.k){G.l[b.dataset.k]++;if(b.dataset.k==="vit"){G.mh+=20;G.hp+=20}ui.innerHTML="";G.pause=false}
   else if(b.dataset.hero!==undefined){const i=+b.dataset.hero,h=HEROES[i];if(save.own[i]){save.hero=i;sv();menu()}else if(save.coins>=h.cost){save.coins-=h.cost;save.own[i]=1;save.hero=i;sv();menu()}}
   else if(b.dataset.buy){const i=+b.dataset.buy,l=save.up[UP[i][0]],c=cost(i,l);if(save.coins>=c&&l<MAXL){save.coins-=c;save.up[UP[i][0]]++;sv();shop()}}
-  else if(a==="play"){if(await ready2())run()}else if(a==="menu")menu();else if(a==="google")gsign();else if(a==="cont"){if(await ready2())resume()}else if(a==="mute"){mute=!mute;ls.set("ll-mute",mute?"1":"0");menu()}else if(a==="shop")shop();else if(a==="board")board()});
+  else if(a==="play"){if(await ready2())run()}else if(a==="menu")menu();else if(a==="cont"){if(await ready2())resume()}else if(a==="mute"){mute=!mute;ls.set("ll-mute",mute?"1":"0");menu()}else if(a==="shop")shop();else if(a==="board")board()});
 cv.addEventListener("pointerdown",e=>{tid=e.pointerId;ox=sx=e.clientX;oy=sy=e.clientY;jx=jy=0});
 cv.addEventListener("pointermove",e=>{if(e.pointerId!==tid)return;let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy),m=55;if(d>m){dx=dx/d*m;dy=dy/d*m}jx=dx/m;jy=dy/m;sx=ox+dx;sy=oy+dy});
 const up=e=>{if(e.pointerId===tid){tid=null;jx=jy=0}};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
